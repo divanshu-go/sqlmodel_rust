@@ -57,7 +57,12 @@ format_push_string = "allow"
 # Core async runtime - our custom cancel-correct runtime
 # Keep defaults off to avoid unsafe SIMD paths; enable only required internals.
 asupersync = { version = "0.3.1", default-features = false, features = ["test-internals"] }
-libsqlite3-sys = "0.37.0"
+# screenpipe fork: relaxed 0.37 -> 0.26 to share a single native sqlite3 link
+# with the embedding app (screenpipe-db pins libsqlite3-sys 0.26 bundled).
+# sqlmodel-sqlite hand-writes its own extern "C" FFI (crates/sqlmodel-sqlite/
+# src/ffi.rs) and never imports libsqlite3_sys, so the version is a link-only
+# concern — 0.26 vs 0.37 makes no source-level difference.
+libsqlite3-sys = "0.26.0"
 
 # Serialization
 serde = { version = "1", features = ["derive"] }
@@ -100,8 +105,15 @@ debug = true
 [profile.dev.package."*"]
 opt-level = 3
 
-[patch.crates-io]
-fsqlite = { path = "../frankensqlite/crates/fsqlite" }
-fsqlite-core = { path = "../frankensqlite/crates/fsqlite-core" }
-fsqlite-types = { path = "../frankensqlite/crates/fsqlite-types" }
-fsqlite-error = { path = "../frankensqlite/crates/fsqlite-error" }
+# screenpipe fork: upstream patches fsqlite* to sibling repos
+# (../frankensqlite/...) that exist only on the upstream author's machine and
+# are not published, so a standalone clone fails to resolve them. They are
+# dev-only patches consumed by sqlmodel-frankensqlite, which screenpipe does NOT
+# use (we patch in only the sqlmodel-sqlite subcrate via git). Disabled so the
+# fork resolves standalone; the published fsqlite* 0.1.2 crates.io versions are
+# used instead.
+# [patch.crates-io]
+# fsqlite = { path = "../frankensqlite/crates/fsqlite" }
+# fsqlite-core = { path = "../frankensqlite/crates/fsqlite-core" }
+# fsqlite-types = { path = "../frankensqlite/crates/fsqlite-types" }
+# fsqlite-error = { path = "../frankensqlite/crates/fsqlite-error" }
